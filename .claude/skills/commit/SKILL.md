@@ -9,6 +9,7 @@ description: 작업을 커밋할 때 쓴다. 브랜치 확인 → 리팩토링 �
 - `git branch --show-current`, `git status --short`로 현재 상태를 본다.
 - `main`이면 커밋하지 않는다. 최신 `origin/main`에서 새 브랜치를 만든다 (`git fetch` → `git checkout -b <브랜치> origin/main`). 만든 뒤 `git branch --unset-upstream`으로 upstream 추적을 끊는다 (안 끊으면 `git push`가 main으로 간다).
 - 현재 브랜치가 이번 작업과 무관하거나 이미 main에 병합됐으면(`git branch -r --merged origin/main`으로 확인) 그 위에 커밋하지 않고 같은 방식으로 새 브랜치를 판다.
+- 현재 브랜치에 커밋 안 한 작업이나 푸시 안 한 커밋이 남아 있으면 checkout으로 브랜치를 바꾸지 않고, 전역 `side-commit` 스킬(git worktree로 별도 폴더에서 커밋)로 진행한다.
 - 브랜치 이름: `feat/`·`fix/`·`docs/`·`chore/` + 영문 kebab-case 한 줄 요약. 새로 만들 때는 이름을 사용자에게 먼저 보여준다.
 - 작업과 무관한 untracked/수정 파일이 있으면 같이 커밋하지 않고 어떻게 할지 묻는다.
 
