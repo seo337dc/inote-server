@@ -82,6 +82,20 @@ export class ListPostsQueryDto {
 
   @ApiPropertyOptional({
     description:
+      '공개 범위로 필터 (나의 글 전용) — true면 비공개 글만, false면 공개 글만, 없으면 둘 다. 카테고리별 글 수도 같은 조건으로 센다. 공개 목록에는 적용되지 않는다(무시됨)',
+  })
+  // archived와 같은 이유로 'true'/'false'만 불리언으로 바꾼다 (그 외 값은 그대로 두어 IsBoolean이 거른다)
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsOptional()
+  @IsBoolean()
+  isPrivate?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       '작성자 id로 필터 (공개 목록 전용) — 그 작성자의 공개 글만, 응답에 author가 함께 내려감',
   })
   @IsOptional()
