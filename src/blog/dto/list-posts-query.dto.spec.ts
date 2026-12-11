@@ -49,3 +49,40 @@ describe('ListPostsQueryDto — 검색어(q)', () => {
     expect(errors[0].constraints).toHaveProperty('isString');
   });
 });
+
+/**
+ * ListPostsQueryDto의 공개 범위(isPrivate) 규칙 — 나의 글의 [비공개] 탭용
+ *  - 쿼리스트링의 'true'/'false'만 불리언으로 바꾼다. 없으면 undefined(= 공개·비공개 모두)
+ *  - 그 외 값은 실패한다
+ */
+describe('ListPostsQueryDto — 공개 범위(isPrivate)', () => {
+  async function check(isPrivate: unknown) {
+    const dto = plainToInstance(ListPostsQueryDto, { isPrivate });
+    const errors = await validate(dto);
+    return { dto, errors };
+  }
+
+  it("'true'는 true, 'false'는 false가 된다", async () => {
+    const t = await check('true');
+    const f = await check('false');
+
+    expect(t.errors).toHaveLength(0);
+    expect(t.dto.isPrivate).toBe(true);
+    expect(f.errors).toHaveLength(0);
+    expect(f.dto.isPrivate).toBe(false);
+  });
+
+  it('없으면 오류 없이 undefined다 (필터 없음)', async () => {
+    const { dto, errors } = await check(undefined);
+
+    expect(errors).toHaveLength(0);
+    expect(dto.isPrivate).toBeUndefined();
+  });
+
+  it("'true'·'false'가 아닌 값은 실패한다", async () => {
+    for (const value of ['yes', '1', '', 'TRUE']) {
+      const { errors } = await check(value);
+      expect(errors.map((e) => e.property)).toContain('isPrivate');
+    }
+  });
+});

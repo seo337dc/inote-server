@@ -341,7 +341,7 @@ npm run test:cov      # 커버리지 리포트
 | Memos 모듈 (글·독서 기록 메모 CRUD) | ✅ 완료 (2026-11-06, `Memo` 테이블 추가 마이그레이션 `20261106011422_add_memo`). 2026-11-10 1:N 확장(`title` 컬럼 `20261110000000_add_memo_title`, 대상당 10장 상한 409, `DELETE`) — 개발 DB 통합 확인 전 |
 | AUTH_POLICY 1~6번 | ✅ 완료 |
 | AUTH_POLICY 7번 (타 서비스 연동 확인 화면) | 🔜 `inote-money` 회원 기능 대기 |
-| 단위테스트 | ✅ 417개 통과 (2026-11-10, todo 124개 별도) |
+| 단위테스트 | ✅ 545개 통과 (2026-12-10, todo 124개 별도) |
 | E2E 테스트 | ✅ 5개 통과 |
 | Render 배포 | ✅ 완료 (https://inote-server-5a63.onrender.com) |
 | Sentry 연결 | 🔜 예정 |

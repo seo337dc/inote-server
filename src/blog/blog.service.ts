@@ -559,6 +559,9 @@ export class BlogService {
     const archiveWhere: Prisma.PostWhereInput = archived
       ? { archivedAt: { not: null } }
       : NOT_ARCHIVED;
+    // 공개 범위 필터 — 없으면 공개·비공개 모두, true면 비공개만, false면 공개만 (목록과 카테고리별 글 수에 같이 적용)
+    const visibilityWhere: Prisma.PostWhereInput =
+      query.isPrivate === undefined ? {} : { isPrivate: query.isPrivate };
     const categoryFilter = await this.categoryFilter(query.categoryId, userId);
     const [page, grouped] = await Promise.all([
       this.listPage(
@@ -566,6 +569,7 @@ export class BlogService {
           userId,
           publishedAt: { not: null },
           ...archiveWhere,
+          ...visibilityWhere,
           ...combineWhere(categoryFilter, searchWhere(query.q)),
         },
         query,
@@ -573,7 +577,12 @@ export class BlogService {
       ),
       this.prisma.post.groupBy({
         by: ['categoryId'],
-        where: { userId, publishedAt: { not: null }, ...archiveWhere },
+        where: {
+          userId,
+          publishedAt: { not: null },
+          ...archiveWhere,
+          ...visibilityWhere,
+        },
         _count: { _all: true },
       }),
     ]);

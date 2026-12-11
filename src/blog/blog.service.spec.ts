@@ -514,6 +514,115 @@ describe('BlogService', () => {
     });
   });
 
+  // 나의 글의 [비공개] 탭 — isPrivate 쿼리로 공개 범위를 거른다 (공개 목록 API에는 적용되지 않는다)
+  describe('findMine — 공개 범위(isPrivate)', () => {
+    beforeEach(() => {
+      mockPrisma.post.findMany.mockResolvedValue([]);
+      mockPrisma.post.count.mockResolvedValue(0);
+      mockPrisma.post.groupBy.mockResolvedValue([]);
+    });
+
+    it('isPrivate가 true면 비공개 글만 조회한다 (고정 글 영역·일반 글 영역 모두, 임시저장·보관한 글은 그대로 제외)', async () => {
+      await service.findMine('u1', { isPrivate: true });
+
+      for (const n of [1, 2]) {
+        expect(mockPrisma.post.findMany).toHaveBeenNthCalledWith(
+          n,
+          expect.objectContaining({
+            where: {
+              userId: 'u1',
+              publishedAt: { not: null },
+              archivedAt: null,
+              isPrivate: true,
+              pinned: n === 1,
+            },
+          }),
+        );
+      }
+    });
+
+    it('isPrivate가 false면 공개 글만 조회한다', async () => {
+      await service.findMine('u1', { isPrivate: false });
+
+      for (const n of [1, 2]) {
+        const { where } = mockPrisma.post.findMany.mock.calls[n - 1][0];
+        expect(where.isPrivate).toBe(false);
+      }
+    });
+
+    it('isPrivate가 없으면 공개 범위로 거르지 않는다 (기존 나의 글 그대로)', async () => {
+      await service.findMine('u1', {});
+
+      for (const n of [1, 2]) {
+        const { where } = mockPrisma.post.findMany.mock.calls[n - 1][0];
+        expect(where).not.toHaveProperty('isPrivate');
+      }
+      expect(mockPrisma.post.groupBy.mock.calls[0][0].where).not.toHaveProperty(
+        'isPrivate',
+      );
+    });
+
+    it('카테고리별 글 수도 같은 공개 범위 기준으로 센다 (비공개 탭의 사이드바 개수)', async () => {
+      mockPrisma.post.groupBy.mockResolvedValue([
+        { categoryId: 'c1', _count: { _all: 2 } },
+        { categoryId: null, _count: { _all: 1 } },
+      ]);
+
+      const result = await service.findMine('u1', { isPrivate: true });
+
+      expect(mockPrisma.post.groupBy).toHaveBeenCalledWith({
+        by: ['categoryId'],
+        where: {
+          userId: 'u1',
+          publishedAt: { not: null },
+          archivedAt: null,
+          isPrivate: true,
+        },
+        _count: { _all: true },
+      });
+      expect(result.categoryCounts).toEqual({ c1: 2, unassigned: 1 });
+    });
+
+    it('검색어·카테고리 필터와 함께 쓰면 모두 적용된다 (공개 범위 조건이 사라지지 않는다)', async () => {
+      await service.findMine('u1', { isPrivate: true, q: '리액트' });
+
+      expect(mockPrisma.post.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          where: expect.objectContaining({
+            isPrivate: true,
+            OR: [
+              { title: { contains: '리액트', mode: 'insensitive' } },
+              { content: { contains: '리액트', mode: 'insensitive' } },
+            ],
+          }),
+        }),
+      );
+    });
+
+    it('보관함(archived)과도 함께 쓸 수 있다 — 보관한 비공개 글만', async () => {
+      await service.findMine('u1', { archived: true, isPrivate: true });
+
+      expect(mockPrisma.post.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          where: expect.objectContaining({
+            archivedAt: { not: null },
+            isPrivate: true,
+          }),
+        }),
+      );
+    });
+
+    it('남의 글은 조회하지 않는다 — 공개 범위와 상관없이 where에 항상 내 userId가 들어간다', async () => {
+      await service.findMine('u1', { isPrivate: false });
+
+      for (const call of mockPrisma.post.findMany.mock.calls) {
+        expect(call[0].where.userId).toBe('u1');
+      }
+    });
+  });
+
   describe('findMine — categoryId 필터', () => {
     it('내 글 목록은 카테고리 주인을 따로 찾지 않고 내 트리를 바로 읽어 하위까지 포함한다', async () => {
       mockPrisma.post.findMany.mockResolvedValue([]);
